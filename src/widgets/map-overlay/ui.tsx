@@ -1,37 +1,75 @@
-import { ChangeEvent, Fragment, useEffect, useRef } from 'react';
+import { observer } from 'mobx-react-lite';
+import { ChangeEvent, Fragment, MouseEvent, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { BsPencil } from 'react-icons/bs';
 
 import { mapsEntity } from '@/entities/maps';
 import { markersEntity } from '@/entities/markers';
+import { missionEntity } from '@/entities/mission';
+import { findMissionMarkerByName, getIslandClassNameByPboFile } from '@/entities/mission/lib';
+import { planEntity } from '@/entities/plan';
+import { useLeavePlanGuard } from '@/features/plan/leave-plan';
+import { RenamePlanDialog, renameOpenPlan } from '@/features/plan/rename-plan';
+import { i18n } from '@/shared/lib/i18n/config';
+import { basicMapEntity } from '@/shared/ui/atoms/basic-map/model';
 import { Overlay, useMenu } from '@/shared/ui/atoms/overlay';
 import { DateClock } from '@/shared/ui/moleculas/date-clock/ui';
 import { Modal } from '@/shared/ui/moleculas/modal/ui';
 import { toasterEntity } from '@/shared/ui/organisms/toaster/model';
+import { Localize } from '@/shared/ui/quarks/localize/ui';
 import { View } from '@/shared/ui/quarks/view';
-import { observer } from 'mobx-react-lite';
-
-import { missionEntity } from '@/entities/mission';
-
-import dayjs from 'dayjs';
-
-import { planEntity } from '@/entities/plan';
-
-import { getIslandClassNameByPboFile } from '@/entities/mission/lib';
+import { PlanToolbar } from '@/widgets/plan-toolbar';
 
 import { MissionSlotList, PlayerSlotList } from './slots-list';
 
-import { Localize } from '@/shared/ui/quarks/localize/ui';
-import { i18n } from '@/shared/lib/i18n/config';
+const pad2 = (value?: number) => String(value ?? 0).padStart(2, '0');
+
+// The app uses `cz` for Czech, Intl expects the ISO code `cs`.
+const toIntlLocale = (language: string) => (language === 'cz' ? 'cs' : language);
+
+/** Mission date from mission.sqm Intel (month is 1-based): "June 12" / "12 червня" / "12. června". */
+const formatIntelDate = (language: string, day?: number, month?: number) => {
+  if (!day) return '';
+  if (!month) return String(day);
+
+  // Leap year so 29 February stays valid.
+  return new Intl.DateTimeFormat(toIntlLocale(language), { day: 'numeric', month: 'long' }).format(
+    new Date(2000, month - 1, day)
+  );
+};
+
+/** Briefing links to markers (`<marker name='…'>`, as in the in-game diary): focus the map on it. */
+const onBriefingClick = (event: MouseEvent<HTMLDivElement>) => {
+  const link = (event.target as HTMLElement).closest('marker');
+  const name = link?.getAttribute('name');
+
+  if (!name) return;
+
+  const marker = findMissionMarkerByName(missionEntity.data?.markers, name);
+
+  if (!marker) {
+    // Markers created by scripts exist only in the game.
+    toasterEntity.call({
+      title: 'toasters:briefingMarkerNotFoundTitle',
+      description: link?.textContent?.trim() || name,
+    });
+
+    return;
+  }
+
+  basicMapEntity.flyTo(marker.position.coordinates.x, marker.position.coordinates.y);
+};
 
 const MapOverlay = observer<{
-  isPlan?: boolean;
   onBackClick?: () => void;
-}>(({ isPlan = false, onBackClick }) => {
+}>(({ onBackClick }) => {
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const { i18n: i18nInstance } = useTranslation();
 
   const { active, onMenuItemClick, setActive } = useMenu({
     map: true,
     markers: false,
-    plan: false,
     mission: false,
     briefing: false,
     author: false,
@@ -62,15 +100,6 @@ const MapOverlay = observer<{
     markersEntity.SWTMarkerFromClipboard();
   };
 
-  const onSharePlan = () => {
-    navigator.clipboard.writeText(window.location.href);
-
-    toasterEntity.call({
-      title: 'widgets:mapOverlay:planLinkCopiedTitle',
-      description: 'widgets:mapOverlay:planLinkCopiedDescription',
-    });
-  };
-
   const onFileInputClick = () => {
     inputRef?.current?.click?.();
   };
@@ -91,7 +120,12 @@ const MapOverlay = observer<{
       return;
     }
 
-    missionEntity.loadMission(e.target.files?.[0]);
+    await missionEntity.loadMission(e.target.files?.[0]);
+
+    // A saved plan keeps the mission right away (changes are saved automatically).
+    if (planEntity.isSaved && missionEntity.data?.fileName) {
+      await planEntity.saveMission();
+    }
   };
 
   const onCofrimClearMarkers = () => {
@@ -108,11 +142,9 @@ const MapOverlay = observer<{
     markersEntity.clearMarkers();
   };
 
-  useEffect(() => {
-    if (!mapsEntity.selectedMap) return;
-
-    mapsEntity.getLocations(mapsEntity.selectedMap.dir);
-  }, [mapsEntity.selectedMap]);
+  const { requestLeave, modal: leavePlanModal } = useLeavePlanGuard(() => {
+    onBackClick ? onBackClick() : onResetClick();
+  });
 
   useEffect(() => {
     if (missionEntity?.data?.briefing?.diary?.length) {
@@ -134,8 +166,12 @@ const MapOverlay = observer<{
 
   if (!mapsEntity.selectedMap) return null;
 
+  const title =
+    planEntity.title || missionEntity?.data?.missionName || mapsEntity.selectedMap.name;
+
   return (
     <>
+      {leavePlanModal}
       <input
         ref={inputRef}
         onChange={onMissionUpload}
@@ -146,13 +182,30 @@ const MapOverlay = observer<{
       />
       <Overlay.Header
         title={
-          planEntity.title ||
-          missionEntity?.data?.missionName ||
-          mapsEntity.selectedMap.name
+          planEntity.canEdit ? (
+            <span className="flex items-center gap-1.5 min-w-0">
+              <span className="truncate">{title}</span>
+              <RenamePlanDialog
+                title={title}
+                onRename={renameOpenPlan}
+                trigger={
+                  <button
+                    type="button"
+                    title={i18n.t('widgets:planToolbar:renameTitle')}
+                    aria-label={i18n.t('widgets:planToolbar:renameTitle')}
+                    className="inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center text-sm text-white/60 border border-solid border-white/15 hover:text-white hover:border-a3-orange focus-visible:outline-none focus-visible:border-a3-orange transition-colors"
+                  >
+                    <BsPencil aria-hidden />
+                  </button>
+                }
+              />
+            </span>
+          ) : (
+            title
+          )
         }
-        onBack={() => {
-          onBackClick ? onBackClick() : onResetClick();
-        }}
+        onBack={requestLeave}
+        actions={<PlanToolbar />}
         rightCorner={
           <DateClock
             className="mr-2.5"
@@ -206,36 +259,33 @@ const MapOverlay = observer<{
             </Overlay.MenuItem>
           </View.Condition>
 
-          <View.Condition if={Boolean(missionEntity?.data?.fileName)}>
-            <Overlay.MenuItem
-              isActive={active.plan}
-              onClick={() => onMenuItemClick('plan')}>
-              <Localize translationKey='widgets:mapOverlay:plan' />
-            </Overlay.MenuItem>
-          </View.Condition>
         </Overlay.Menu>
 
         <View.Condition if={active.markers}>
           <Overlay.Menu variant='secondary'>
-            <Overlay.MenuItem onClick={onLoadMarkers}>
-              <Localize translationKey='widgets:mapOverlay:loadMarkers' />
-            </Overlay.MenuItem>
+            <View.Condition if={planEntity.canEdit}>
+              <Overlay.MenuItem onClick={onLoadMarkers}>
+                <Localize translationKey='widgets:mapOverlay:loadMarkers' />
+              </Overlay.MenuItem>
+            </View.Condition>
 
             <Overlay.MenuItem onClick={onCopyMarkers}>
               <Localize translationKey='widgets:mapOverlay:copyMarkers' />
             </Overlay.MenuItem>
 
-            <Modal
-              title={<Localize translationKey='widgets:mapOverlay:clearMarkersTitle' />}
-              description={<Localize translationKey='widgets:mapOverlay:clearMarkersDescription' />}
-              onConfirm={onCofrimClearMarkers}
-              onCancel
-              trigger={
-                <Overlay.MenuItem onClick={() => ({})}>
-                  <Localize translationKey='widgets:mapOverlay:clearMarkers' />
-                </Overlay.MenuItem>
-              }
-            />
+            <View.Condition if={planEntity.canEdit}>
+              <Modal
+                title={<Localize translationKey='widgets:mapOverlay:clearMarkersTitle' />}
+                description={<Localize translationKey='widgets:mapOverlay:clearMarkersDescription' />}
+                onConfirm={onCofrimClearMarkers}
+                onCancel
+                trigger={
+                  <Overlay.MenuItem onClick={() => ({})}>
+                    <Localize translationKey='widgets:mapOverlay:clearMarkers' />
+                  </Overlay.MenuItem>
+                }
+              />
+            </View.Condition>
 
             <View.Condition if={Boolean(missionEntity?.data?.missionName)}>
               <Overlay.MenuItem onClick={onSwitchPlayersDisplayMode}>
@@ -259,19 +309,6 @@ const MapOverlay = observer<{
           </Overlay.Menu>
         </View.Condition>
 
-        <View.Condition if={active.plan}>
-          <Overlay.Menu variant='secondary'>
-            <Overlay.MenuItem onClick={planEntity.savePlan}>
-              <Localize translationKey='widgets:mapOverlay:savePlan' />
-            </Overlay.MenuItem>
-            <View.Condition if={isPlan}>
-              <Overlay.MenuItem onClick={onSharePlan}>
-                <Localize translationKey='widgets:mapOverlay:sharePlan' />
-              </Overlay.MenuItem>
-            </View.Condition>
-          </Overlay.Menu>
-        </View.Condition>
-
         <View.Condition if={active.briefing}>
           <Overlay.Menu variant='secondary'>
             {missionEntity?.data?.briefing?.diary?.map((item) => (
@@ -287,7 +324,7 @@ const MapOverlay = observer<{
 
         <View.Condition if={active.mission}>
           <Overlay.Menu variant='secondary'>
-            <View.Condition if={Boolean(!missionEntity?.data?.fileName)}>
+            <View.Condition if={!missionEntity?.data?.fileName && planEntity.canEdit}>
               <Overlay.MenuItem onClick={onFileInputClick}>
                 <Localize translationKey='widgets:mapOverlay:uploadMission' />
               </Overlay.MenuItem>
@@ -349,7 +386,8 @@ const MapOverlay = observer<{
               .map((item) => (
                 <Overlay.MenuItem key={item.id}>
                   <div
-                    className="max-w-[540px] leading-6 [&_a]:underline [&_marker]:underline"
+                    className="max-w-[540px] leading-6 [&_a]:underline [&_marker]:underline [&_marker]:cursor-pointer [&_marker]:text-a3-orange [&_marker:hover]:brightness-125"
+                    onClick={onBriefingClick}
                     dangerouslySetInnerHTML={{ __html: item.value.trim() }}
                   />
                 </Overlay.MenuItem>
@@ -408,28 +446,27 @@ const MapOverlay = observer<{
               <ul className="leading-6 text-white [&_b]:text-white">
                 {missionEntity?.data?.briefing?.intel?.day && (
                   <li>
-                    <b>Date:</b>{' '}
-                    {dayjs(missionEntity?.data?.briefing?.intel?.day).format(
-                      'DD'
-                    )}
-                    ,{' '}
-                    {dayjs(missionEntity?.data?.briefing?.intel?.month).format(
-                      'MMMM'
+                    <b>
+                      <Localize translationKey="widgets:mapOverlay:intelDate" />:
+                    </b>{' '}
+                    {formatIntelDate(
+                      i18nInstance.language,
+                      missionEntity?.data?.briefing?.intel?.day,
+                      missionEntity?.data?.briefing?.intel?.month
                     )}
                   </li>
                 )}
                 <li>
-                  <b>Time:</b>{' '}
-                  {dayjs(missionEntity?.data?.briefing?.intel?.hour).format(
-                    'hh'
-                  )}
-                  :
-                  {dayjs(missionEntity?.data?.briefing?.intel?.minute).format(
-                    'mm'
-                  )}
+                  <b>
+                    <Localize translationKey="widgets:mapOverlay:intelTime" />:
+                  </b>{' '}
+                  {pad2(missionEntity?.data?.briefing?.intel?.hour)}:
+                  {pad2(missionEntity?.data?.briefing?.intel?.minute)}
                 </li>
                 <li>
-                  <b>Description:</b>{' '}
+                  <b>
+                    <Localize translationKey="widgets:mapOverlay:intelDescription" />:
+                  </b>{' '}
                   {missionEntity?.data?.briefing?.intel?.overviewText}
                 </li>
               </ul>

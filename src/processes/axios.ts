@@ -1,64 +1,49 @@
 'use client';
 
-import cookieCutter from 'cookie-cutter';
-
 import { userEntity } from '@/entities/user/model';
-import { apmoApi, instance } from '@/shared/sdk';
+import { api, http, isApiError } from '@/shared/sdk';
 
-let refreshPromise: Promise<string | void> | null = null;
+/** One refresh at a time: concurrent 401s wait for the same promise. */
+let refreshPromise: Promise<boolean> | null = null;
 
-instance.interceptors.request.use(function (config) {
-  const token = cookieCutter.get('token');
-  const refreshToken = cookieCutter.get('refreshToken');
+/** The API rotates the httpOnly cookies; we only need to know whether it worked. */
+const refreshSession = () => {
+  refreshPromise ??= api.auth
+    .refreshToken()
+    .then(() => true)
+    .catch(() => false)
+    .finally(() => {
+      refreshPromise = null;
+    });
 
-  if (config.url?.includes('refresh-token')) {
-    config.headers.Authorization = refreshToken
-      ? `Bearer ${refreshToken}`
-      : undefined;
-  } else {
-    config.headers.Authorization = token ? `Bearer ${token}` : undefined;
-  }
+  return refreshPromise;
+};
 
-  return config;
-});
-
-instance.interceptors.response.use(
+http.interceptors.response.use(
   (response) => response,
   async (error) => {
-    if (error.response?.status !== 401) {
+    const config = error?.config;
+
+    if (!isApiError(error, 401) || !config) {
       return Promise.reject(error);
     }
 
-    if (!refreshPromise) {
-      refreshPromise = apmoApi.user
-        .refreshToken()
-        .then(({ data: { token, refreshToken } }) => {
-          cookieCutter.set('token', token, {
-            path: '/',
-          });
+    // The refresh itself, logout, or a request that already failed after a
+    // successful refresh: the session is over.
+    if (config._retry) {
+      userEntity.expireSession();
 
-          cookieCutter.set('refreshToken', refreshToken, {
-            path: '/',
-          });
-
-          return token;
-        })
-        .catch(() => {
-          userEntity.logout();
-        })
-        .finally(() => {
-          refreshPromise = null;
-        });
-    }
-
-    const token = await refreshPromise;
-
-    if (!token) {
       return Promise.reject(error);
     }
 
-    error.config.headers.Authorization = `Bearer ${token}`;
+    const refreshed = await refreshSession();
 
-    return instance.request(error.config);
+    if (!refreshed) {
+      userEntity.expireSession();
+
+      return Promise.reject(error);
+    }
+
+    return http.request({ ...config, _retry: true });
   }
 );

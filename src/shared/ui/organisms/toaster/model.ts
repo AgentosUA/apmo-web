@@ -1,6 +1,7 @@
+import { makeAutoObservable } from 'mobx';
+
 import { i18n } from '@/shared/lib/i18n/config';
 import { generateRandomId } from '@/shared/utils/string';
-import { makeAutoObservable } from 'mobx';
 
 type ToasterType = 'radio';
 
@@ -21,6 +22,13 @@ class Toaster {
 
   toasters: ToasterData[] = [];
 
+  /** Global switch for notification sounds (user setting, see SettingsStore). */
+  isSoundEnabled = true;
+
+  setSoundEnabled = (enabled: boolean) => {
+    this.isSoundEnabled = enabled;
+  };
+
   removeToaster = (id: string) => {
     this.toasters = this.toasters.filter((toaster) => toaster.id !== id);
   };
@@ -34,16 +42,20 @@ class Toaster {
     description = '',
     ...data
   }: ToasterData) => {
-    if (sound) {
+    const playSound = sound && this.isSoundEnabled;
+
+    if (playSound) {
       const audio = new Audio('/sounds/notification/start.mp3');
       audio.volume = 0.2;
-      audio.play();
+      audio.play().catch(() => {});
     }
 
     this.toasters.unshift({
       ...data,
-      title: i18n.t(title),
-      description: i18n.t(description),
+      // Only i18n keys are translated: raw messages (API / validation errors)
+      // contain ':' and '.', which i18next would read as namespace / key paths.
+      title: i18n.exists(title) ? i18n.t(title) : title,
+      description: i18n.exists(description) ? i18n.t(description) : description,
       id,
       sound,
       type,
@@ -59,11 +71,11 @@ class Toaster {
       this.removeToaster(id);
     }, timer);
 
-    if (sound) {
+    if (playSound) {
       setTimeout(() => {
         const audio = new Audio('/sounds/notification/end.mp3');
         audio.volume = 0.3;
-        audio.play();
+        audio.play().catch(() => {});
       }, timer - 700);
     }
   };

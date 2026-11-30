@@ -3,27 +3,18 @@
 import { observer } from 'mobx-react-lite';
 import { FC, PropsWithChildren, useEffect } from 'react';
 
+import { mapsEntity } from '@/entities/maps';
 import { userEntity } from '@/entities/user/model';
-import { instance } from '@/shared/sdk';
-import { setTokenFromCookies } from '@/shared/sdk/lib';
 
 const BootProvider: FC<PropsWithChildren> = observer<PropsWithChildren>(({ children }) => {
   useEffect(() => {
-    const isTokenExists = setTokenFromCookies(instance);
+    // Preload the OCAP world list so the map selector opens instantly.
+    void mapsEntity.loadWorlds();
+  }, []);
 
-    if (isTokenExists) {
-      userEntity.isAuthorized = true;
-
-      if (window.location.pathname === '/profile') {
-        userEntity.boot();
-
-        return;
-      }
-
-      userEntity.getUser();
-    }
-
-    userEntity.boot();
+  useEffect(() => {
+    // Asks the API whether the session cookie is valid (and loads the profile).
+    void userEntity.boot();
   }, []);
 
   return children;

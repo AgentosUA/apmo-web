@@ -1,170 +1,315 @@
-@import 'leaflet/dist/leaflet.css';
-@import 'leaflet-defaulticon-compatibility';
-@import 'leaflet-defaulticon-compatibility/dist/leaflet-defaulticon-compatibility.css';
+/*
+ * Third-party CSS goes into the `base` layer *before* Tailwind's preflight,
+ * matching the Tailwind v3 order (leaflet → preflight → utilities), so
+ * utilities keep overriding it.
+ */
+@import 'leaflet/dist/leaflet.css' layer(base);
+@import 'maplibre-gl/dist/maplibre-gl.css' layer(base);
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
 
-@layer utilities {
-  .paper {
-    background: rgba(0, 0, 0, 0.7);
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+/* ---------------- theme (was tailwind.config.js) ---------------- */
+
+@theme {
+  --color-a3-orange: #a16c14;
+  --color-a3-grey: #808080;
+  --color-a3-red: #9f0f0f;
+  --color-a3-black: #000000;
+  --color-a3-panel: rgba(7, 11, 10, 0.7);
+  --color-a3-surface: rgba(0, 0, 0, 0.7);
+
+  --color-marker-default: #ffffff;
+  --color-marker-black: #000000;
+  --color-marker-grey: #808080;
+  --color-marker-red: #e60000;
+  --color-marker-brown: #804000;
+  --color-marker-orange: #d96600;
+  --color-marker-yellow: #d9d900;
+  --color-marker-khaki: #809966;
+  --color-marker-green: #00cc00;
+  --color-marker-blue: #0000ff;
+  --color-marker-pink: #ff4d66;
+  --color-marker-white: #ffffff;
+  --color-marker-west: #004d99;
+  --color-marker-east: #800000;
+  --color-marker-guer: #008000;
+  --color-marker-civ: #660080;
+  --color-marker-unknown: #b39900;
+  --color-marker-blufor: #004d99;
+  --color-marker-opfor: #800000;
+  --color-marker-independent: #008000;
+  --color-marker-civilian: #660080;
+  --color-marker-fd1: #b13339;
+  --color-marker-fd2: #adbfb3;
+  --color-marker-fd3: #f08231;
+  --color-marker-fd4: #678b9c;
+  --color-marker-fd5: #b040a7;
+  --color-marker-fd6: #5a595a;
+
+  /* Keep the Tailwind v3 (sRGB) value of the only default palette color in use. */
+  --color-orange-400: #fb923c;
+
+  --animate-white-blink: white-blink 2s infinite;
+  --animate-overlayShow: overlayShow 150ms cubic-bezier(0.16, 1, 0, 1);
+  --animate-contentShow: contentShow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-show-title:
+    show-title 220ms ease-in 0ms 1 normal forwards, hide-title 220ms ease-out 3700ms 1 normal forwards;
+  --animate-show-content:
+    show-content 220ms ease-in 325ms 1 normal forwards, hide-content 220ms ease-out 3300ms 1 normal forwards;
+  --animate-lds-ring: lds-ring 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+  --animate-skeleton: skeleton 1.4s ease-in-out infinite;
+
+  @keyframes skeleton {
+    0%,
+    100% {
+      opacity: 0.5;
+    }
+    50% {
+      opacity: 1;
+    }
   }
 
-  .marker-filter-ColorBlack {
-    filter: brightness(0) saturate(100%) invert(0%) sepia(85%) saturate(7500%) hue-rotate(291deg) brightness(89%) contrast(89%);
+  @keyframes white-blink {
+    0% {
+      background-color: rgba(255, 255, 255, 0.5);
+    }
+    50% {
+      background-color: rgba(255, 255, 255, 1);
+    }
+    100% {
+      background-color: rgba(255, 255, 255, 0.5);
+    }
   }
-  .marker-filter-ColorGrey {
-    filter: opacity(1) brightness(0) saturate(100%) invert(55%) sepia(0%) saturate(222%) hue-rotate(1deg) brightness(91%) contrast(90%);
+
+  @keyframes overlayShow {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
-  .marker-filter-ColorRed {
-    filter: opacity(1) invert(51%) sepia(32%) saturate(6988%) hue-rotate(348deg) brightness(83%) contrast(172%);
+
+  /*
+   * Animates the individual `translate` / `scale` properties: Tailwind v4's
+   * `-translate-x-1/2 -translate-y-1/2` use `translate`, so animating `transform`
+   * here would stack on top of it and offset the modal until the animation ends.
+   */
+  @keyframes contentShow {
+    from {
+      opacity: 0;
+      translate: -50% -48%;
+      scale: 0.96;
+    }
+    to {
+      opacity: 1;
+      translate: -50% -50%;
+      scale: 1;
+    }
   }
-  .marker-filter-ColorBrown {
-    filter: brightness(0) saturate(100%) invert(20%) sepia(72%) saturate(1835%) hue-rotate(336deg) brightness(98%) contrast(97%);
+
+  @keyframes show-title {
+    from {
+      font-size: 0;
+      max-width: 0;
+    }
+    to {
+      font-size: 14px;
+      max-width: 270px;
+    }
   }
-  .marker-filter-ColorOrange {
-    filter: brightness(0) saturate(100%) invert(57%) sepia(98%) saturate(792%) hue-rotate(360deg) brightness(102%) contrast(102%);
+
+  @keyframes hide-title {
+    from {
+      font-size: 14px;
+      max-width: 270px;
+    }
+    to {
+      font-size: 0;
+      max-width: 0;
+      overflow: hidden;
+      padding: 0;
+    }
   }
-  .marker-filter-ColorYellow {
-    filter: brightness(0) saturate(100%) invert(87%) sepia(84%) saturate(755%) hue-rotate(359deg) brightness(107%) contrast(100%);
+
+  @keyframes show-content {
+    from {
+      max-height: 0;
+      overflow: hidden;
+    }
+    to {
+      max-height: 32px;
+    }
   }
-  .marker-filter-ColorKhaki {
-    filter: brightness(0) saturate(100%) invert(93%) sepia(35%) saturate(547%) hue-rotate(343deg) brightness(97%) contrast(94%);
+
+  @keyframes hide-content {
+    from {
+      max-height: 32px;
+    }
+    to {
+      overflow: hidden;
+      max-height: 0;
+    }
   }
-  .marker-filter-ColorGreen {
-    filter: brightness(0) saturate(100%) invert(26%) sepia(94%) saturate(3048%) hue-rotate(91deg) brightness(92%) contrast(106%);
-  }
-  .marker-filter-ColorBlue {
-    filter: brightness(0) saturate(100%) invert(9%) sepia(100%) saturate(7476%) hue-rotate(248deg) brightness(91%) contrast(144%);
-  }
-  .marker-filter-ColorPink {
-    filter: brightness(0) saturate(30%) invert(85%) sepia(14%) saturate(1555%) hue-rotate(297deg) brightness(101%) contrast(103%);
-  }
-  .marker-filter-ColorWhite {
-    filter: brightness(0) saturate(100%) invert(100%) sepia(39%) saturate(0%) hue-rotate(108deg) brightness(106%) contrast(100%);
-  }
-  .marker-filter-ColorWEST {
-    filter: brightness(0) saturate(100%) invert(8%) sepia(100%) saturate(7468%) hue-rotate(248deg) brightness(95%) contrast(142%);
-  }
-  .marker-filter-ColorEAST {
-    filter: brightness(0) saturate(100%) invert(11%) sepia(80%) saturate(7235%) hue-rotate(359deg) brightness(102%) contrast(107%);
-  }
-  .marker-filter-ColorGUER {
-    filter: brightness(0) saturate(100%) invert(20%) sepia(96%) saturate(3805%) hue-rotate(112deg) brightness(93%) contrast(105%);
-  }
-  .marker-filter-ColorCIV {
-    filter: brightness(0) saturate(100%) invert(57%) sepia(96%) saturate(938%) hue-rotate(360deg) brightness(102%) contrast(105%);
-  }
-  .marker-filter-ColorUNKNOWN {
-    filter: brightness(0) saturate(100%) invert(53%) sepia(1%) saturate(240%) hue-rotate(314deg) brightness(95%) contrast(82%);
-  }
-  .marker-filter-colorBLUFOR {
-    filter: brightness(0) saturate(100%) invert(13%) sepia(87%) saturate(4381%) hue-rotate(243deg) brightness(97%) contrast(161%);
-  }
-  .marker-filter-colorOPFOR {
-    filter: brightness(0) saturate(100%) invert(27%) sepia(88%) saturate(7467%) hue-rotate(357deg) brightness(95%) contrast(122%);
-  }
-  .marker-filter-colorIndependent {
-    filter: brightness(0) saturate(100%) invert(26%) sepia(94%) saturate(3048%) hue-rotate(91deg) brightness(92%) contrast(106%);
-  }
-  .marker-filter-colorCivilian {
-    filter: brightness(0) saturate(100%) invert(81%) sepia(49%) saturate(6239%) hue-rotate(3deg) brightness(107%) contrast(104%);
-  }
-  .marker-filter-Color1_FD_F {
-    filter: brightness(0) saturate(100%) invert(15%) sepia(97%) saturate(7069%) hue-rotate(1deg) brightness(93%) contrast(118%);
-  }
-  .marker-filter-Color2_FD_F {
-    filter: brightness(0) saturate(100%) invert(54%) sepia(24%) saturate(461%) hue-rotate(154deg) brightness(92%) contrast(89%);
-  }
-  .marker-filter-Color3_FD_F {
-    filter: brightness(0) saturate(100%) invert(29%) sepia(75%) saturate(1564%) hue-rotate(92deg) brightness(93%) contrast(107%);
-  }
-  .marker-filter-Color4_FD_F {
-    filter: brightness(0) saturate(100%) invert(62%) sepia(99%) saturate(1777%) hue-rotate(0deg) brightness(103%) contrast(104%);
-  }
-  .marker-filter-Color5_FD_F {
-    filter: brightness(0) saturate(100%) invert(38%) sepia(32%) saturate(1748%) hue-rotate(262deg) brightness(87%) contrast(96%);
-  }
-  .marker-filter-Color6_FD_F {
-    filter: brightness(0) saturate(100%) invert(8%) sepia(100%) saturate(7471%) hue-rotate(248deg) brightness(101%) contrast(144%);
-  }
-  .marker-filter-East {
-    filter: opacity(1) invert(51%) sepia(32%) saturate(6988%) hue-rotate(348deg) brightness(83%) contrast(172%);
-  }
-  .marker-filter-Independent {
-    filter: brightness(0) saturate(100%) invert(26%) sepia(94%) saturate(3048%) hue-rotate(91deg) brightness(92%) contrast(106%);
-  }
-  .marker-filter-West {
-    filter: brightness(0) saturate(100%) invert(9%) sepia(100%) saturate(7476%) hue-rotate(248deg) brightness(91%) contrast(144%);
+
+  @keyframes lds-ring {
+    0% {
+      transform: rotate(0deg);
+    }
+    100% {
+      transform: rotate(360deg);
+    }
   }
 }
 
-body {
-  position: relative;
-  font-size: 16px;
-  margin: 0;
-  padding: 0;
-  font-family: var(--font-roboto), Tahoma, sans-serif;
-  font-weight: 300;
-  background: url('/background.webp') #000;
-  background-position-y: 0;
-  background-position-x: center;
-  background-size: cover;
-  background-attachment: fixed;
-  background-repeat: no-repeat;
+/*
+ * Breakpoints from v3 `screens` (mobile/tablet were max-width). Declared in
+ * the same order as before so that later variants still win.
+ */
+@custom-variant mobile (@media (max-width: 600px));
+@custom-variant tablet (@media (max-width: 1199px));
+@custom-variant desktop (@media (min-width: 1200px));
+
+/* v3 behaviour: `hover:` applies on any device, not only (hover: hover). */
+@custom-variant hover (&:hover);
+@custom-variant group-hover (&:is(:where(.group):hover *));
+
+/* Legacy class; prefer the <Paper /> component. Kept in sync with its `glass` variant. */
+@utility paper {
+  background: rgba(7, 11, 10, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(12px) saturate(1.2);
 }
 
-span,
-p,
-div {
-  font-family: var(--font-roboto), Tahoma, sans-serif;
+/* ---------------- Tailwind v3 preflight compatibility ---------------- */
+
+@layer base {
+  /* v4 defaults borders to currentColor; v3 used gray-200. */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: #e5e7eb;
+  }
+
+  /* v4 placeholders are 50% of the text color; v3 used gray-400. */
+  input::placeholder,
+  textarea::placeholder {
+    color: #9ca3af;
+  }
+
+  /* v4 buttons use the default cursor. */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
 }
 
-a,
-a:visited {
-  color: #fff;
-  text-decoration: none;
-}
+/* ---------------- global styles ---------------- */
 
-::-webkit-scrollbar {
-  width: 8px;
-}
+@layer base {
+  body {
+    position: relative;
+    font-size: 16px;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-roboto), Tahoma, sans-serif;
+    font-weight: 300;
+    background: url('/bg.webp') #000;
+    background-position-y: 0;
+    background-position-x: center;
+    background-size: cover;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+  }
 
-::-webkit-scrollbar-track {
-  background: #000;
-}
+  span,
+  p,
+  div {
+    font-family: var(--font-roboto), Tahoma, sans-serif;
+  }
 
-::-webkit-scrollbar-thumb {
-  background: #fff;
-}
+  a,
+  a:visited {
+    color: #fff;
+    text-decoration: none;
+  }
 
-/* Leaflet */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
 
-.leaflet-tooltip {
-  background: none;
-  padding: 0;
-  border: none;
-}
+  ::-webkit-scrollbar-track {
+    background: #000;
+  }
 
-.leaflet-tooltip-right {
-  margin: 0 !important;
-}
+  ::-webkit-scrollbar-thumb {
+    background: #fff;
+  }
 
-.leaflet-tooltip-right:before {
-  display: none !important;
-}
+  /* Leaflet */
 
-.leaflet-tooltip-left:before {
-  display: none !important;
-}
+  .leaflet-container {
+    font-family: var(--font-roboto), Tahoma, sans-serif;
+    background: #3c3c3c;
+  }
 
-input:-webkit-autofill,
-input:-webkit-autofill:hover,
-input:-webkit-autofill:focus,
-input:-webkit-autofill:active {
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: #fff;
+  .apmo-popup .leaflet-popup-content-wrapper {
+    border-radius: 0;
+    background: rgba(0, 0, 0, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: #fff;
+    box-shadow: none;
+  }
+
+  .apmo-popup .leaflet-popup-content {
+    margin: 6px 10px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .apmo-popup .leaflet-popup-tip {
+    background: rgba(0, 0, 0, 0.75);
+  }
+
+  .apmo-popup-title {
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  /* Slot names carry their own numbers ("1. Командир"), no list markers. */
+  .apmo-popup-list {
+    list-style: none;
+    padding-left: 0;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+
+  .leaflet-tooltip {
+    background: none;
+    padding: 0;
+    border: none;
+  }
+
+  .leaflet-tooltip-right {
+    margin: 0 !important;
+  }
+
+  .leaflet-tooltip-right:before {
+    display: none !important;
+  }
+
+  .leaflet-tooltip-left:before {
+    display: none !important;
+  }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active {
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: #fff;
+  }
 }
