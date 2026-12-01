@@ -157,17 +157,16 @@ const Header = () => {
         </button>
 
         <Link className="flex flex-col items-center" href="/">
+          <h1 className="sr-only">Arma Plan Maker Online</h1>
           <Image
-            className="h-8 w-auto mx-auto"
-            src="/a3-logo.png"
-            width={159}
-            height={91}
-            alt="logo"
+            className="h-10 w-auto mx-auto"
+            src="/logo-full.svg"
+            width={727}
+            height={277}
+            alt="APMO — Arma Plan Maker"
+            priority
           />
-          <h1 className="flex flex-col items-center mt-[-2px] text-xs font-medium text-white text-center leading-tight">
-            PLAN MAKER ONLINE
-            <VersionBadge className="mt-0.5" />
-          </h1>
+          <VersionBadge className="mt-1" />
         </Link>
 
         {/* Spacer to balance the burger button */}
@@ -225,36 +224,31 @@ const Header = () => {
 
         <div
           className={classNames(
-            'absolute left-1/2 -translate-x-1/2 text-center duration-300 flex items-center z-10 justify-center',
-            'top-[5px]',
-            {
-              ['top-[2px] text-[16px]']: isScrolled,
-            }
+            'absolute top-0 left-1/2 -translate-x-1/2 text-center z-10 flex items-center justify-center'
           )}
         >
-          <Link className="flex flex-col items-center" href="/">
+          <Link
+            className={classNames(
+              'flex flex-col items-center transition-all duration-300',
+              isScrolled ? 'pt-1' : 'pt-2'
+            )}
+            href="/"
+          >
+            <h1 className="sr-only">Arma Plan Maker Online</h1>
             <Image
-              className={classNames('duration-300 transition-all', {
-                'flex items-center justify-center h-12 w-auto text-center mx-auto': isScrolled,
-              })}
-              src="/a3-logo.png"
-              width={159}
-              height={91}
-              alt="logo"
-            />
-            <h1
               className={classNames(
-                'relative mt-[-3px] text-[20px] font-medium text-white text-center transition duration-300 mx-auto',
-                {
-                  'text-xs': isScrolled,
-                }
+                'w-auto mx-auto duration-300 transition-all',
+                // dark halo keeps the small "ONLINE" line readable over the page background
+                '[filter:drop-shadow(0_1px_1px_rgba(0,0,0,0.95))_drop-shadow(0_0_6px_rgba(0,0,0,0.85))]',
+                isScrolled ? 'h-[72px]' : 'h-20'
               )}
-            >
-              PLAN MAKER ONLINE
-              <div className="absolute -bottom-3 left-0 right-0 flex justify-center">
-                <VersionBadge />
-              </div>
-            </h1>
+              src="/logo-full.svg"
+              width={727}
+              height={277}
+              alt="APMO — Arma Plan Maker"
+              priority
+            />
+            <VersionBadge className="mt-1" />
           </Link>
         </div>
       </div>
@@ -289,15 +283,14 @@ const Header = () => {
             >
               <div className="flex items-center justify-between h-20 px-4 border-b border-white/10">
                 <Link className="flex items-center gap-3" href="/" onClick={closeMenu}>
-                  <Image
-                    className="h-8 w-auto"
-                    src="/a3-logo.png"
-                    width={159}
-                    height={91}
-                    alt="logo"
-                  />
-                  <span className="flex flex-col items-start text-xs font-medium text-white leading-tight">
-                    PLAN MAKER ONLINE
+                  <span className="flex flex-col items-start">
+                    <Image
+                      className="h-9 w-auto"
+                      src="/logo-full.svg"
+                      width={727}
+                      height={277}
+                      alt="APMO — Arma Plan Maker"
+                    />
                     <VersionBadge className="mt-1" />
                   </span>
                 </Link>
