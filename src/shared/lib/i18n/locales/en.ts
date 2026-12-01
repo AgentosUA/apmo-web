@@ -135,9 +135,14 @@ const enLocale = {
     footer: {
       createdBy: 'Created by',
       feelFreeToContribute: 'Feel free to contribute on',
+      privacyPolicy: 'Privacy Policy',
+      termsOfService: 'Terms of Service',
     },
   },
   pages: {
+    legal: {
+      lastUpdated: 'Last updated',
+    },
     licence: {
       textBefore: 'Arma Plan Maker Online (APMO) uses certain Arma 3 materials in accordance with the Bohemia Interactive Community Licenses (including the Arma Public License). All Arma 3 content and trademarks are the property of Bohemia Interactive. Use of such content is permitted only under the terms of the licenses available at the',
       linkText: 'licences page',
@@ -301,6 +306,7 @@ const enLocale = {
       resetSentDescription: 'A new password has been sent to your email',
       resetHint: 'We will send a new password to this address',
       orContinueWith: 'or continue with',
+      continueWithGoogle: 'Continue with Google',
       oauth: {
         welcomeTitle: 'Welcome!',
         welcomeDescription: 'Your account has been created',

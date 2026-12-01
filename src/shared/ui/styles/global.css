@@ -11,6 +11,9 @@
 /* ---------------- theme (was tailwind.config.js) ---------------- */
 
 @theme {
+  /* Google sign-in button (see GoogleSignInButton). */
+  --font-google: var(--font-roboto-gsi), 'Roboto', arial, sans-serif;
+
   --color-a3-orange: #a16c14;
   --color-a3-grey: #808080;
   --color-a3-red: #9f0f0f;

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Roboto_Condensed } from 'next/font/google';
+import { Roboto, Roboto_Condensed } from 'next/font/google';
 import { cookies } from 'next/headers';
 
 import { isLanguage } from '@/shared/lib/i18n/lib';
@@ -19,6 +19,15 @@ const roboto = Roboto_Condensed({
   preload: true,
   weight: ['100', '300', '400', '500', '700', '900'],
   display: 'swap',
+});
+
+/** Roboto Medium for the "Continue with Google" button (Google branding guidelines). */
+const robotoGoogle = Roboto({
+  subsets: ['latin', 'latin-ext', 'cyrillic'],
+  variable: '--font-roboto-gsi',
+  weight: ['500'],
+  display: 'swap',
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -43,7 +52,7 @@ export default async function RootLayout({
   return (
     <html
       lang={initial.settingsLocale === 'cz' ? 'cs' : (initial.settingsLocale ?? 'en')}
-      className={roboto.variable}
+      className={`${roboto.variable} ${robotoGoogle.variable}`}
     >
       <head>
         <link rel="apple-touch-icon" sizes="120x120" href="/apple-touch-icon.png" />

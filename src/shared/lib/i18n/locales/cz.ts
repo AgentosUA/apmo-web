@@ -137,9 +137,14 @@ const czLocale: typeof enLocale = {
     footer: {
       createdBy: 'Vytvořil',
       feelFreeToContribute: 'Přidejte se k vývoji na',
+      privacyPolicy: 'Zásady ochrany osobních údajů',
+      termsOfService: 'Podmínky užívání',
     },
   },
   pages: {
+    legal: {
+      lastUpdated: 'Poslední aktualizace',
+    },
     licence: {
       textBefore: 'Arma Plan Maker Online (APMO) používá některé materiály ze hry Arma 3 v souladu s komunitními licencemi Bohemia Interactive (včetně Arma Public License). Veškerý obsah a ochranné známky Arma 3 jsou majetkem Bohemia Interactive. Použití tohoto obsahu je povoleno pouze za podmínek licencí uvedených na',
       linkText: 'stránce licencí',
@@ -303,6 +308,7 @@ const czLocale: typeof enLocale = {
       resetSentDescription: 'Nové heslo bylo odesláno na váš e-mail',
       resetHint: 'Nové heslo pošleme na tuto adresu',
       orContinueWith: 'nebo pokračovat přes',
+      continueWithGoogle: 'Pokračovat s účtem Google',
       oauth: {
         welcomeTitle: 'Vítejte!',
         welcomeDescription: 'Váš účet byl vytvořen',

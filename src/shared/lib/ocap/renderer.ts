@@ -132,6 +132,9 @@ class ArmaMapRenderer {
   private zoomAnchor: L.Point | null = null;
   private zoomFrame: number | null = null;
   private gestureStartZoom = 0;
+  /** A live (pinch-style) zoom is in progress; see setZoomLive(). */
+  private liveZoom = false;
+  private liveZoomTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(container: HTMLElement, world: WorldConfig) {
     this.container = container;
@@ -364,13 +367,33 @@ class ArmaMapRenderer {
     const bounds = new L.LatLngBounds(this.map.unproject([0, imgSize], nz), this.map.unproject([imgSize, 0], nz));
 
     if (this.world.tileBaseUrl) {
-      L.tileLayer(`${this.world.tileBaseUrl}/{z}/{x}/{y}.png`, {
+      const url = `${this.world.tileBaseUrl}/{z}/{x}/{y}.png`;
+      const overviewZoom = this.world.minZoom ?? 0;
+
+      // Low-res backdrop: the whole world in a few tiles of the lowest level,
+      // scaled up. Fills the gaps (instead of the grey background) while the
+      // detailed tiles load, e.g. right after a fast zoom out.
+      L.tileLayer(url, {
+        minNativeZoom: overviewZoom,
+        maxNativeZoom: overviewZoom,
+        minZoom: this.map.getMinZoom(),
+        maxZoom,
+        bounds,
+        noWrap: true,
+        keepBuffer: 8,
+        updateWhenZooming: false,
+        zIndex: 0,
+        className: 'apmo-overview-tiles',
+      } as L.TileLayerOptions).addTo(this.map);
+
+      L.tileLayer(url, {
         maxNativeZoom: this.world.maxZoom,
         minNativeZoom: this.world.minZoom,
         maxZoom,
         bounds,
         noWrap: true,
         keepBuffer: 4,
+        zIndex: 1,
         attribution: this.world.attribution,
       } as L.TileLayerOptions).addTo(this.map);
     }
@@ -411,6 +434,7 @@ class ArmaMapRenderer {
   }
 
   flyTo(position: ArmaCoord, zoom = this.focusZoom) {
+    this.finishLiveZoom();
     this.map.flyTo(this.armaToLatLng(position), zoom, { duration: 0.8 });
   }
 
@@ -574,6 +598,8 @@ class ArmaMapRenderer {
   }
 
   private onPointerDown = (event: PointerEvent) => {
+    // Hit tests and drags need the settled view, not a half-finished wheel zoom.
+    this.finishLiveZoom();
     if (!this.interactive || event.button !== 0) return;
     const point = this.pointFromEvent(event);
     const ctrl = event.ctrlKey || event.metaKey;
@@ -931,13 +957,62 @@ class ArmaMapRenderer {
     const current = this.map.getZoom();
     let next = current + (this.zoomTarget - current) * ease;
     if (Math.abs(this.zoomTarget - next) < 0.01) next = this.zoomTarget;
-    this.map.stop();
-    this.map.setZoomAround(this.zoomAnchor, next, { animate: false });
+    this.setZoomLive(this.zoomAnchor, next);
     if (next === this.zoomTarget) {
       this.zoomTarget = null;
       return false;
     }
     return true;
+  }
+
+  /**
+   * Zooms around a container point the way Leaflet's own touch pinch does
+   * (`_move` with `pinch: true`) instead of `setZoomAround(..., { animate: false })`.
+   *
+   * A non-animated setView/setZoomAround is a full view reset: GridLayer drops
+   * every tile (`viewprereset` → `_invalidateAll`) and the map stays grey until
+   * the new ones load — on every frame of a smooth wheel / trackpad zoom.
+   * In pinch mode the current tiles are only scaled, and stay visible under the
+   * new level until it has loaded; the zoom is finished (`zoomend` / `moveend`)
+   * once the gesture goes idle.
+   */
+  private setZoomLive(anchor: L.Point, zoom: number) {
+    const map = this.map as L.Map & {
+      _moveStart(zoomChanged: boolean, noMoveStart: boolean): L.Map;
+      _move(center: L.LatLng, zoom: number, data?: Record<string, unknown>): L.Map;
+    };
+
+    zoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), zoom));
+    if (zoom === map.getZoom()) return;
+
+    if (!this.liveZoom) {
+      map.stop();
+      map._moveStart(true, false);
+      this.liveZoom = true;
+    }
+
+    // Same math as L.Map#setZoomAround: keep `anchor` fixed on screen.
+    const scale = map.getZoomScale(zoom);
+    const viewHalf = map.getSize().divideBy(2);
+    const centerOffset = anchor.subtract(viewHalf).multiplyBy(1 - 1 / scale);
+    const center = map.containerPointToLatLng(viewHalf.add(centerOffset));
+
+    map._move(center, zoom, { pinch: true, round: false });
+
+    if (this.liveZoomTimer !== null) clearTimeout(this.liveZoomTimer);
+    this.liveZoomTimer = setTimeout(() => this.finishLiveZoom(), 120);
+  }
+
+  /** Ends a live zoom: fires zoomend / moveend so layers load and settle. */
+  private finishLiveZoom() {
+    if (this.liveZoomTimer !== null) {
+      clearTimeout(this.liveZoomTimer);
+      this.liveZoomTimer = null;
+    }
+    if (!this.liveZoom) return;
+    this.liveZoom = false;
+    if (this.disposed) return;
+    (this.map as L.Map & { _moveEnd(zoomChanged: boolean): L.Map })._moveEnd(true);
   }
 
   // Safari reports trackpad pinch as gesture events instead of ctrl+wheel.
@@ -1019,6 +1094,8 @@ class ArmaMapRenderer {
       this.emit('dblclick', this.latLngToArma(event.latlng), event.originalEvent);
     });
     this.map.on('zoomend', () => this.emit('zoom', this.map.getZoom()));
+    // Panning right after a wheel zoom: settle the zoom first.
+    this.map.on('dragstart', () => this.finishLiveZoom());
   }
 
   dispose() {
@@ -1033,6 +1110,7 @@ class ArmaMapRenderer {
     this.container.removeEventListener('gesturestart', this.onGestureStart);
     this.container.removeEventListener('gesturechange', this.onGestureChange);
     if (this.zoomFrame !== null) cancelAnimationFrame(this.zoomFrame);
+    if (this.liveZoomTimer !== null) clearTimeout(this.liveZoomTimer);
     document.removeEventListener('keydown', this.onKeyDown);
     this.canvasLayer.dispose();
     this.shapes.forEach((layer) => layer.forEach((handle) => this.removeShape(handle)));

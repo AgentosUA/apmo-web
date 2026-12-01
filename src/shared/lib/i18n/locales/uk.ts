@@ -137,9 +137,14 @@ const ukLocale: typeof enLocale = {
     footer: {
       createdBy: 'Створено',
       feelFreeToContribute: 'Долучайтеся до розробки на',
+      privacyPolicy: 'Політика конфіденційності',
+      termsOfService: 'Умови використання',
     },
   },
   pages: {
+    legal: {
+      lastUpdated: 'Оновлено',
+    },
     licence: {
       textBefore: 'Arma Plan Maker Online (APMO) використовує окремі матеріали Arma 3 відповідно до ліцензій спільноти Bohemia Interactive (зокрема Arma Public License). Увесь контент і торговельні марки Arma 3 є власністю Bohemia Interactive. Використання такого контенту дозволене лише на умовах ліцензій, наведених на',
       linkText: 'сторінці ліцензій',
@@ -303,6 +308,7 @@ const ukLocale: typeof enLocale = {
       resetSentDescription: 'Новий пароль надіслано на ваш email',
       resetHint: 'Ми надішлемо новий пароль на цю адресу',
       orContinueWith: 'або увійти через',
+      continueWithGoogle: 'Продовжити з Google',
       oauth: {
         welcomeTitle: 'Ласкаво просимо!',
         welcomeDescription: 'Ваш акаунт створено',
