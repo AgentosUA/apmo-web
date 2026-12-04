@@ -94,7 +94,8 @@ const czLocale: typeof enLocale = {
       clearMarkersDescription: 'Jste si jisti, že chcete vymazat všechny markery z mapy?',
       leavePlanTitle: 'Opustit plán?',
       leavePlanUnsavedDescription: 'Plán není uložen: vaše značky a nahraná mise budou ztraceny.',
-      leavePlanUnsyncedDescription: 'Některé změny ještě nebyly synchronizovány. Pokud teď odejdete, budou ztraceny.',
+      leavePlanUnsyncedDescription:
+        'Některé změny ještě nebyly synchronizovány. Pokud teď odejdete, budou ztraceny.',
       leavePlanConfirm: 'Opustit',
       enterSquadName: 'Zadejte název skupiny',
       list: 'Seznam',
@@ -146,9 +147,11 @@ const czLocale: typeof enLocale = {
       lastUpdated: 'Poslední aktualizace',
     },
     licence: {
-      textBefore: 'Arma Plan Maker Online (APMO) používá některé materiály ze hry Arma 3 v souladu s komunitními licencemi Bohemia Interactive (včetně Arma Public License). Veškerý obsah a ochranné známky Arma 3 jsou majetkem Bohemia Interactive. Použití tohoto obsahu je povoleno pouze za podmínek licencí uvedených na',
+      textBefore:
+        'Arma Plan Maker Online (APMO) používá některé materiály ze hry Arma 3 v souladu s komunitními licencemi Bohemia Interactive (včetně Arma Public License). Veškerý obsah a ochranné známky Arma 3 jsou majetkem Bohemia Interactive. Použití tohoto obsahu je povoleno pouze za podmínek licencí uvedených na',
       linkText: 'stránce licencí',
-      textAfter: '. Tento software je nezávislý nekomerční projekt a není schválen, přidružen ani sponzorován společností Bohemia Interactive.',
+      textAfter:
+        '. Tento software je nezávislý nekomerční projekt a není schválen, přidružen ani sponzorován společností Bohemia Interactive.',
     },
     home: {
       selectMap: 'Vybrat mapu',
@@ -284,6 +287,50 @@ const czLocale: typeof enLocale = {
         release: 'Vydání',
         update: 'Aktualizace',
         beta: 'Beta',
+      },
+      entries: {
+        listOfChanges: 'Seznam změn:',
+        reportBugs:
+          'Při používání APMO se můžete setkat s chybami — dejte nám o nich vědět na <issues>GitHub issues</issues>.',
+        v2_0_0: {
+          title: 'Vydání verze',
+          items: [
+            '<b>Nové přihlašování:</b> přihlášení přes Google, Steam nebo VTG',
+            '<b>Nastavení přístupu k plánu:</b> vyberte, kdo může plán zobrazit a kdo upravovat — kdokoli s odkazem, nebo vybraní lidé a jednotky',
+            '<b>Nové mapy</b>',
+            '<b>Nový parser misí:</b> rychlejší a spolehlivější načítání .pbo misí',
+            'Zcela nový design: přepracovaná hlavička, tlačítka, profil a seznam změn, nové logo',
+            '<b>Lokalizace:</b> angličtina, ukrajinština a čeština, včetně názvů lokací na mapách',
+            'Vylepšené mobilní rozložení a navigace',
+            'Kompletní sada ikon značek',
+            'Nová patička a stránka licence',
+            'Přechod na Next.js 15 a React 19, bezpečnostní aktualizace',
+          ],
+        },
+        v1_0_0_rc1: {
+          title: 'Vydání verze',
+        },
+        update_2024_06_20: {
+          title: 'Nové mapy a podpora značek',
+          items: [
+            'V testovacím režimu bylo přidáno zobrazení liniových a obdélníkových značek zón',
+            'Optimalizace načítání a posouvání mapy (1 vrstva místo 7)',
+            '<b>Nové mapy:</b> Korsac, Farabad, Isla Pera, Hellanmaa, Kunduz River, North Takistan, Livonia',
+          ],
+        },
+        beta_2024_05_11: {
+          title: 'Beta vydání APMO [MVP]',
+          welcome: '<b>Vítejte v APMO: Arma Plan Maker Online!</b>',
+          intro: 'S radostí oznamujeme, že náš projekt je nyní otevřen pro beta testování!',
+          featuresIntro: 'Zatímco pracujeme na vydání verze 1.0, některé funkce jsou již dostupné:',
+          items: [
+            'Vyberte si jednu ze 40 map pro svůj plán',
+            'Nahrajte jakoukoli .pbo misi z Arma 3, zobrazte briefing, sloty, vozidla a vlastní stavby',
+            'Kopírujte a vkládejte SWT značky z Arma 3',
+            'Přesouvejte, vytvářejte a mažte základní SWT značky',
+            'Ukládejte plány a sdílejte je se svým týmem',
+          ],
+        },
       },
     },
     auth: {

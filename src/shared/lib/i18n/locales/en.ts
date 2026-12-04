@@ -91,8 +91,10 @@ const enLocale = {
       clearMarkersTitle: 'Clear all markers',
       clearMarkersDescription: 'Are you sure to clear all markers from the map?',
       leavePlanTitle: 'Leave the plan?',
-      leavePlanUnsavedDescription: 'The plan is not saved: your markers and the loaded mission will be lost.',
-      leavePlanUnsyncedDescription: 'Some changes have not been synced yet. If you leave now, they will be lost.',
+      leavePlanUnsavedDescription:
+        'The plan is not saved: your markers and the loaded mission will be lost.',
+      leavePlanUnsyncedDescription:
+        'Some changes have not been synced yet. If you leave now, they will be lost.',
       leavePlanConfirm: 'Leave',
       enterSquadName: 'Enter squad name',
       list: 'List',
@@ -144,9 +146,11 @@ const enLocale = {
       lastUpdated: 'Last updated',
     },
     licence: {
-      textBefore: 'Arma Plan Maker Online (APMO) uses certain Arma 3 materials in accordance with the Bohemia Interactive Community Licenses (including the Arma Public License). All Arma 3 content and trademarks are the property of Bohemia Interactive. Use of such content is permitted only under the terms of the licenses available at the',
+      textBefore:
+        'Arma Plan Maker Online (APMO) uses certain Arma 3 materials in accordance with the Bohemia Interactive Community Licenses (including the Arma Public License). All Arma 3 content and trademarks are the property of Bohemia Interactive. Use of such content is permitted only under the terms of the licenses available at the',
       linkText: 'licences page',
-      textAfter: '. This software is an independent, non-commercial project and is not endorsed by, affiliated with, or sponsored by Bohemia Interactive.',
+      textAfter:
+        '. This software is an independent, non-commercial project and is not endorsed by, affiliated with, or sponsored by Bohemia Interactive.',
     },
     home: {
       selectMap: 'Select map',
@@ -282,6 +286,51 @@ const enLocale = {
         release: 'Release',
         update: 'Update',
         beta: 'Beta',
+      },
+      entries: {
+        listOfChanges: 'List of changes:',
+        reportBugs:
+          'During the usage of APMO you may occur some bugs, so feel free to inform us on <issues>GitHub issues</issues>.',
+        v2_0_0: {
+          title: 'Version release',
+          items: [
+            '<b>New authorization:</b> sign in with Google, Steam or VTG',
+            '<b>Plan access settings:</b> choose who can view and who can edit a plan — anyone with the link or selected people and squads',
+            '<b>New maps</b>',
+            '<b>New mission parser:</b> faster and more reliable .pbo mission loading',
+            'Brand new design: restyled header, buttons, profile & changelog, new logo',
+            '<b>Localization:</b> English, Ukrainian & Czech, including map location names',
+            'Improved mobile layout & navigation',
+            'New full set of marker icons',
+            'New footer & license page',
+            'Upgraded to Next.js 15 & React 19, security updates',
+          ],
+        },
+        v1_0_0_rc1: {
+          title: 'Version release',
+        },
+        update_2024_06_20: {
+          title: 'New maps & marker support',
+          items: [
+            'The display of linear and rectangular zone markers has been added in the test mode',
+            'Map load & move optimization (1 layer instead of 7)',
+            '<b>New maps:</b> Korsac, Farabad, Isla Pera, Hellanmaa, Kunduz River, North Takistan, Livonia',
+          ],
+        },
+        beta_2024_05_11: {
+          title: 'APMO Beta Release [MVP]',
+          welcome: '<b>Welcome to APMO: Arma Plan Maker Online!</b>',
+          intro: 'We are happy to inform you that our project is now open for beta testing!',
+          featuresIntro:
+            'While working on the 1.0 release version, some features are already available for you:',
+          items: [
+            'Select one of 40 maps for your plan',
+            'Upload any .pbo mission from Arma 3, view briefing, slots, vehicles & custom structures',
+            'Copy & Paste SWT markers from Arma 3',
+            'Move/Create/Delete basic SWT Markers',
+            'Save plans & share it with your team',
+          ],
+        },
       },
     },
     auth: {
